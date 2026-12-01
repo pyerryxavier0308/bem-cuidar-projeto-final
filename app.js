@@ -34,10 +34,19 @@ const settings = read('bem-cuidar-access-v2', {});
 let scale = Number.isFinite(settings?.scale) ? Math.max(100, Math.min(200, settings.scale)) : 100;
 let contrast = settings?.contrast === true;
 const escape = (value) => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let statusTimer;
+// Região de status (role="status"): o aviso é limpo depois de 6 s e a cada troca de tela,
+// para o leitor de tela nunca repetir um aviso antigo (ex.: ao fechar um diálogo modal).
+let statusTimer, statusClearTimer;
+function clearStatus() {
+  clearTimeout(statusTimer); clearTimeout(statusClearTimer);
+  document.getElementById('status').textContent='';
+}
 function announce(message) {
-  const status=document.getElementById('status'); clearTimeout(statusTimer); status.textContent='';
-  statusTimer=setTimeout(()=>{status.textContent=message;},50);
+  clearStatus();
+  statusTimer=setTimeout(()=>{
+    document.getElementById('status').textContent=message;
+    statusClearTimer=setTimeout(clearStatus,6000);
+  },50);
 }
 function applySettings(notify=false) {
   document.documentElement.style.fontSize=scale+'%';
@@ -55,14 +64,15 @@ document.getElementById('contrast').addEventListener('click',()=>{contrast=!cont
 document.getElementById('reset').addEventListener('click',()=>{scale=100;contrast=false;applySettings(true);});
 function go(screen) {
   if(screen==='help' && state.screen!=='help') state.returnFromHelp=state.screen;
-  state.screen=screen; render(); window.scrollTo(0,0);
+  clearStatus(); state.screen=screen; render(); window.scrollTo(0,0);
   app.querySelector('h1')?.focus({preventScroll:true});
 }
-function heading(title, back='home') {
-  return `<div class="topbar"><button class="back-btn" type="button" data-nav="${back}">${icons.back}<span>Voltar</span></button><h1 tabindex="-1">${title}</h1></div>`;
+function heading(title, back='home', srExtra='') {
+  const extra=srExtra?`<span class="sr-only"> — ${srExtra}</span>`:'';
+  return `<div class="topbar"><button class="back-btn" type="button" data-nav="${back}">${icons.back}<span>Voltar</span></button><h1 tabindex="-1">${title}${extra}</h1></div>`;
 }
 function flowHead(step, text, back) {
-  return `${heading('Agendar consulta',back)}<div class="flow-head"><p class="step-label" id="step-description">Etapa ${step} de 3 — ${text}</p><ol class="progress" aria-label="Progresso do agendamento">${['Especialidade','Data e horário','Revisão'].map((label,i)=>`<li ${i+1===step?'aria-current="step"':''} class="${i+1<=step?'on':''} ${i+1===step?'current':''}"><span class="sr-only">${label}${i+1<step?' — concluída':''}</span></li>`).join('')}</ol></div>`;
+  return `${heading('Agendar consulta',back,`etapa ${step} de 3: ${text.toLowerCase()}`)}<div class="flow-head"><p class="step-label" id="step-description">Etapa ${step} de 3 — ${text}</p><ol class="progress" aria-label="Progresso do agendamento">${['Especialidade','Data e horário','Revisão'].map((label,i)=>`<li ${i+1===step?'aria-current="step"':''} class="${i+1<=step?'on':''} ${i+1===step?'current':''}"><span class="sr-only">${label}${i+1<step?' — concluída':''}</span></li>`).join('')}</ol></div>`;
 }
 function menu(icon,color,title,sub,target) {
   return `<button class="menu-card" type="button" data-nav="${target}"><span class="menu-icon ${color}">${icon}</span><span class="menu-copy"><span class="menu-title">${title}</span><span class="menu-sub">${sub}</span></span><span class="chevron" aria-hidden="true">›</span></button>`;
@@ -78,17 +88,18 @@ function renderHome() {
 function renderIntro() {
   return `${heading('Agendar consulta')}<div class="center-screen"><figure class="intro-photo"><img src="assets/recepcao-consultorio.jpg" alt="Uma senhora de cabelos grisalhos, sorrindo, mostra um formulário à recepcionista de um consultório médico" width="960" height="640"><figcaption>Atendimento na recepção de um consultório — imagem ilustrativa.</figcaption></figure><p>Vamos encontrar um bom horário para você. O agendamento tem três etapas.</p><button class="primary-btn" type="button" data-start>Começar agendamento</button></div>`;
 }
-// Grupo de opções (rádio) com mensagem de erro própria, ligada por aria-describedby.
+// Grupo de opções (rádio) com mensagem de erro própria.
 // role="radiogroup" + aria-required informam ao leitor de tela que a escolha é obrigatória.
+// Cada opção aponta para a mensagem de erro (aria-describedby): o leitor a lê ao focar a opção.
 function radioGroup(id, legend, inner) {
-  return `<fieldset id="${id}" role="radiogroup" aria-required="true" aria-describedby="${id}-error"><legend>${legend}</legend>${inner}<p id="${id}-error" class="field-error"></p></fieldset>`;
+  return `<fieldset id="${id}" role="radiogroup" aria-required="true"><legend>${legend}</legend>${inner}<p id="${id}-error" class="field-error"></p></fieldset>`;
 }
 function renderStep1() {
-  const options=`<div class="option-list">${Object.keys(doctors).map((c,i)=>`<label class="choice"><input type="radio" name="specialty" value="${escape(c)}" id="specialty-${i}" ${state.specialty===c?'checked':''}><span>${c}</span></label>`).join('')}</div>`;
+  const options=`<div class="option-list">${Object.keys(doctors).map((c,i)=>`<label class="choice"><input type="radio" name="specialty" value="${escape(c)}" id="specialty-${i}" aria-describedby="specialty-group-error" ${state.specialty===c?'checked':''}><span>${c}</span></label>`).join('')}</div>`;
   return `${flowHead(1,'Escolha a especialidade','schedule-intro')}<form id="specialty-form" class="content" novalidate>${radioGroup('specialty-group','Qual especialidade você precisa?',options)}<div class="bottom-action"><button class="primary-btn" type="submit">Continuar</button></div></form>`;
 }
 function renderStep2() {
-  const times=slots.map(({date,times})=>`<div class="date-title">${formatDate(date)}</div><div class="time-row">${times.map(t=>{const value=date+'|'+t;return `<label class="time-choice"><input type="radio" name="slot" value="${value}" ${state.selectedSlot===value?'checked':''}><span>${t}<span class="sr-only"> — ${formatDate(date)}</span></span></label>`;}).join('')}</div>`).join('');
+  const times=slots.map(({date,times})=>`<div class="date-title">${formatDate(date)}</div><div class="time-row">${times.map(t=>{const value=date+'|'+t;return `<label class="time-choice"><input type="radio" name="slot" value="${value}" aria-describedby="slot-group-error" ${state.selectedSlot===value?'checked':''}><span>${t}<span class="sr-only"> — ${formatDate(date)}</span></span></label>`;}).join('')}</div>`).join('');
   return `${flowHead(2,'Escolha data e horário','step1')}<form id="slot-form" class="content" novalidate><div class="slot-layout"><div><div class="summary-soft"><span class="small">Especialidade escolhida</span><br><strong>${escape(state.specialty)}</strong></div><div class="doctor-card"><strong>${escape(doctors[state.specialty])}</strong><div class="sub">Especialidade: ${escape(state.specialty)}</div></div></div>${radioGroup('slot-group','Escolha um horário disponível',times)}</div><div class="bottom-action"><button class="primary-btn" type="submit">Continuar</button></div></form>`;
 }
 function selectedAppointment() {
@@ -120,7 +131,9 @@ function renderStep3() {
 // Mostra ou limpa o erro de um campo/grupo e mantém aria-invalid coerente.
 function setFieldError(field, message) {
   const error=document.getElementById(`${field.id}-error`);
-  if(message) field.setAttribute('aria-invalid','true'); else field.removeAttribute('aria-invalid');
+  // Num grupo de rádio, o estado inválido vai para o grupo e para cada opção.
+  const targets=field.tagName==='FIELDSET'?[field,...field.querySelectorAll('input')]:[field];
+  targets.forEach(t=>{if(message)t.setAttribute('aria-invalid','true');else t.removeAttribute('aria-invalid');});
   if(error) error.textContent=message;
 }
 function requireChoice(form, groupId, name, message) {
@@ -165,7 +178,9 @@ dialog.addEventListener('close',()=>{if(opener?.isConnected)opener.focus();opene
 document.getElementById('confirm-cancel').addEventListener('click',()=>{
   if(cancelId===null)return;
   state.appointments=state.appointments.filter(a=>a.id!==cancelId); write('bem-cuidar-appointments-v2',state.appointments);
-  dialog.close(); go('appointments'); app.querySelector('.content').insertAdjacentHTML('afterbegin','<p class="notice">Consulta cancelada.</p>'); announce('Consulta cancelada.');
+  // O foco vai para a confirmação: todo leitor de tela lê o elemento focado, sem depender de região viva.
+  dialog.close(); go('appointments'); app.querySelector('.content').insertAdjacentHTML('afterbegin','<h2 class="notice" id="cancel-notice" tabindex="-1">Consulta cancelada.</h2>');
+  document.getElementById('cancel-notice').focus();
 });
 function renderExams() {
   return `${heading('Exames')}<div class="center-screen"><div class="big-icon">${icons.flask}</div><h2>Meus exames</h2><p>Nenhum pedido ou resultado disponível neste protótipo.</p><button class="primary-btn" type="button" data-nav="home">Voltar ao início</button></div>`;

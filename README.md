@@ -65,13 +65,18 @@ Acesse `http://localhost:8000` no navegador. O VLibras depende de conexão com a
 
 ## Testes e limitações
 
-A pasta `tests/` contém 48 testes automatizados organizados pelos itens do checklist da disciplina: axe-core (WCAG 2.2 A/AA) em todas as telas, nos modos padrão, alto contraste e fonte 200%, caminho feliz só com teclado, responsividade de 320 a 1440 px, VLibras, máscara e mensagens de erro. Para executar (requer Node.js e Google Chrome):
+A pasta `tests/` contém 55 testes automatizados organizados pelos itens do checklist da disciplina: axe-core (WCAG 2.2 A/AA) em todas as telas, nos modos padrão, alto contraste e fonte 200%, caminho feliz só com teclado, responsividade de 320 a 1440 px, VLibras, máscara, mensagens de erro e o que é entregue ao leitor de tela (nome, papel, estado, descrição e avisos de status). Para executar (requer Node.js e Google Chrome):
 
 ```bash
 cd tests
 npm install
 npx playwright test
 ```
+
+Em `tests/audit/` ficam duas auditorias complementares:
+
+- `contrast-audit.mjs`: mede todos os pares de cor de texto e de elementos não textuais (ícones, bordas, foco) nos modos padrão e alto contraste, analisa a fotografia e gera prints com simulação de daltonismo e visão borrada.
+- `orca-isolated.sh`: percorre o caminho feliz com o leitor de tela Orca numa sessão gráfica isolada (Xvfb), sem voz, e `transcript.py` gera a transcrição do que o Orca falou em cada passo.
 
 Também foram realizados testes manuais de agendamento, cancelamento, navegação por teclado, ampliação de fonte, alto contraste e carregamento do VLibras e da fotografia. A responsividade foi verificada preliminarmente em diferentes larguras de tela, assim como o uso do Narrador do Windows.
 

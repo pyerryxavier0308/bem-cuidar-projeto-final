@@ -99,7 +99,7 @@ test('R01/R14 caminho feliz completo usando somente o teclado (Tab, Enter, Espa�
   await page.keyboard.press('Enter');
   await tabTo(/Começar agendamento/);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#app h1')).toHaveText('Agendar consulta');
+  await expect(page.locator('#app h1')).toContainText('Agendar consulta');
   await tabTo(/Clínica geral/);
   await page.keyboard.press('Space');
   await page.keyboard.press('ArrowDown'); // setas trocam a opção do grupo de rádio
@@ -297,10 +297,12 @@ test('R16 mensagens de erro próprias, ligadas ao campo (aria-invalid + aria-des
   await page.getByRole('button', { name: 'Continuar' }).click();
   const group = page.locator('#app fieldset').first();
   await expect(group).toHaveAttribute('aria-invalid', 'true');
-  const errId = await group.getAttribute('aria-describedby');
+  const firstRadio = group.locator('input').first();
+  await expect(firstRadio).toHaveAttribute('aria-invalid', 'true');
+  const errId = await firstRadio.getAttribute('aria-describedby');
   expect(errId).toBeTruthy();
   await expect(page.locator(`#${errId.split(' ').pop()}`)).toContainText(/Escolha/);
-  await expect(page.locator('#app h1')).toHaveText('Agendar consulta'); // não avançou
+  await expect(page.locator('#app h1')).toContainText('etapa 1 de 3'); // não avançou
 
   await page.getByLabel('Geriatria').check();
   await page.getByRole('button', { name: 'Continuar' }).click();
@@ -337,4 +339,152 @@ test('R19 WAI-ARIA usado em pelo menos dois elementos distintos da interface', a
     return [...used];
   });
   expect(attrs.length).toBeGreaterThanOrEqual(2);
+});
+
+// ---------------------------------------------------------------------------
+// Leitor de tela: o que o Chrome entrega ao leitor (árvore de acessibilidade via CDP)
+// e o que é anunciado nas regiões de status (role="status" / role="alert").
+// ---------------------------------------------------------------------------
+async function axNode(page, selector) {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
+  const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
+  const n = nodes[0];
+  const props = Object.fromEntries((n.properties || []).map((p) => [p.name, p.value?.value]));
+  await cdp.detach();
+  return { role: n.role?.value, name: n.name?.value || '', description: n.description?.value || '', ...props };
+}
+
+async function recordAnnouncements(page) {
+  await page.evaluate(() => {
+    window.__spoken = [];
+    const seen = new WeakSet();
+    const watch = (el) => {
+      if (seen.has(el)) return; seen.add(el);
+      new MutationObserver(() => { const t = el.textContent.trim(); if (t) window.__spoken.push(t); }).observe(el, { childList: true, characterData: true, subtree: true });
+    };
+    const scan = () => document.querySelectorAll('[role=status],[role=alert],[aria-live]').forEach(watch);
+    scan(); new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  });
+}
+
+test('R16 nenhuma validação nativa do navegador: mensagens sempre em português', async ({ page }) => {
+  for (const screen of ['step1', 'step2', 'step3']) {
+    await open(page, screen);
+    await expect(page.locator('#app form')).toHaveAttribute('novalidate', '');
+    expect(await page.locator('#app [required]').count(), screen).toBe(0);
+  }
+});
+
+test('Leitor de tela: grupo de especialidades anuncia nome, obrigatoriedade, erro e mensagem', async ({ page }) => {
+  await open(page, 'step1');
+  let g = await axNode(page, '#specialty-group');
+  expect(g).toMatchObject({ role: 'radiogroup', name: 'Qual especialidade você precisa?', required: true });
+  expect(g.invalid).toBe('false');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  g = await axNode(page, '#specialty-group');
+  expect(g.invalid).toBe('true');
+  // A opção focada carrega o erro: é o que NVDA e Orca leem ao entrar no grupo
+  const radio = await axNode(page, '#specialty-0');
+  expect(radio).toMatchObject({ role: 'radio', name: 'Clínica geral', checked: 'false', focused: true, invalid: 'true' });
+  expect(radio.description).toBe('Erro: Escolha uma especialidade para continuar.');
+});
+
+test('Leitor de tela: campo de celular anuncia rótulo, dica, exemplo e erro', async ({ page }) => {
+  await open(page, 'step3');
+  let f = await axNode(page, '#phone');
+  expect(f.role).toBe('textbox');
+  expect(f.name).toBe('Celular para lembrete por SMS (opcional)');
+  expect(f.description).toBe('Enviaremos um lembrete um dia antes da consulta. Digite o DDD e o número.');
+  await expect(page.locator('#phone')).toHaveAttribute('placeholder', '(16) 99123-4567');
+  await page.locator('#phone').fill('1699');
+  await page.getByRole('button', { name: 'Confirmar consulta' }).click();
+  f = await axNode(page, '#phone');
+  expect(f.invalid).toBe('true');
+  expect(f.focused).toBe(true);
+  expect(f.description).toContain('Número de telefone incompleto');
+});
+
+test('Leitor de tela: avisos antigos não ficam na região de status', async ({ page }) => {
+  await open(page, 'step3');
+  await page.locator('#phone').fill('1699');
+  await page.getByRole('button', { name: 'Confirmar consulta' }).click();
+  await expect(page.locator('#status')).toContainText('Número de telefone incompleto');
+  await page.getByRole('button', { name: 'Voltar e alterar' }).click();
+  await expect(page.locator('#status')).toBeEmpty(); // limpo na troca de tela
+  await page.locator('.access-panel summary').click();
+  await page.locator('#font-up').click();
+  await expect(page.locator('#status')).toContainText('Fonte 125');
+  await expect(page.locator('#status')).toBeEmpty({ timeout: 8000 }); // limpo após 6 s
+});
+
+test('Leitor de tela: cada etapa do agendamento tem título único com a etapa atual', async ({ page }) => {
+  const names = [];
+  for (const screen of ['step1', 'step2', 'step3']) {
+    await open(page, screen);
+    const h = await axNode(page, '#app h1');
+    expect(h.role).toBe('heading');
+    names.push(h.name);
+  }
+  expect(names).toEqual([
+    'Agendar consulta — etapa 1 de 3: escolha a especialidade',
+    'Agendar consulta — etapa 2 de 3: escolha data e horário',
+    'Agendar consulta — etapa 3 de 3: revise os dados',
+  ]);
+});
+
+test('Leitor de tela: controles de acessibilidade, navegação e progresso informam estado', async ({ page }) => {
+  await open(page, 'step2');
+  await page.locator('.access-panel summary').click();
+  expect(await axNode(page, '#contrast')).toMatchObject({ role: 'button', name: 'Alto contraste', pressed: 'false' });
+  await page.locator('#contrast').click();
+  expect((await axNode(page, '#contrast')).pressed).toBe('true');
+  expect(await axNode(page, '#font-down')).toMatchObject({ name: 'A− Diminuir fonte', disabled: true });
+  // aria-current não aparece na árvore do CDP; o Chrome o entrega ao leitor como estado (verificado com o Orca)
+  await expect(page.locator('.progress li.current')).toHaveAttribute('aria-current', 'step');
+  expect(await axNode(page, '.progress')).toMatchObject({ role: 'list', name: 'Progresso do agendamento' });
+  await page.getByRole('button', { name: 'Consultas', exact: true }).click();
+  await expect(page.locator('#nav-appointments')).toHaveAttribute('aria-current', 'page');
+});
+
+test('Leitor de tela: avisos falados durante o caminho feliz e o cancelamento', async ({ page }) => {
+  await open(page);
+  await recordAnnouncements(page);
+  await page.locator('.access-panel summary').click();
+  // pausa entre cliques como um usuário real: announce() agrupa avisos disparados em menos de 50 ms
+  for (const id of ['#font-up', '#contrast', '#reset']) { await page.locator(id).click(); await page.waitForTimeout(150); }
+  await SCREENS.step1(page);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel('Geriatria').check();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.locator('input[name="slot"]').first().check();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.locator('#phone').fill('1699');
+  await page.getByRole('button', { name: 'Confirmar consulta' }).click();
+  await expect(page.locator('#status')).toContainText('Número de telefone incompleto'); // a pessoa ouve o erro antes de corrigir
+  await page.locator('#phone').fill('16991234567');
+  await page.getByRole('button', { name: 'Confirmar consulta' }).click();
+  await expect(page.locator('#app h1')).toBeFocused();
+  await expect(page.locator('#app h1')).toHaveText('Consulta confirmada!');
+  await page.getByRole('button', { name: 'Ver minhas consultas' }).click();
+  await page.getByRole('button', { name: /Cancelar consulta de Geriatria/ }).click();
+  const dlg = await axNode(page, '#cancel-dialog');
+  expect(dlg).toMatchObject({ role: 'dialog', name: 'Cancelar consulta?', modal: true });
+  expect(dlg.description).toMatch(/Deseja cancelar a consulta de Geriatria/);
+  await page.getByRole('button', { name: 'Sim, cancelar consulta' }).click();
+  await expect(page.locator('#cancel-notice')).toBeFocused(); // confirmação lida por estar em foco
+  await expect(page.locator('#cancel-notice')).toHaveText('Consulta cancelada.');
+  await page.waitForTimeout(200);
+  const spoken = await page.evaluate(() => window.__spoken);
+  console.log('Anúncios:', JSON.stringify(spoken, null, 1));
+  expect(spoken).toEqual(expect.arrayContaining([
+    'Fonte 125 por cento. Alto contraste desativado.',
+    'Fonte 125 por cento. Alto contraste ativado.',
+    'Fonte 100 por cento. Alto contraste desativado.',
+    'Escolha uma especialidade para continuar.',
+    'Escolha um horário para continuar.',
+    expect.stringContaining('Número de telefone incompleto'),
+  ]));
 });

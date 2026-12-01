@@ -287,6 +287,7 @@ dialog h2 { margin:0; font-size:1.35rem; }
 .high-contrast .progress li.on { background:#ffec00; }
 .high-contrast .progress li.current { outline-color:#ffec00; }
 .subheading { color:var(--muted); }
+h2.notice { margin-top:0; line-height:1.4; }
 
 /* Campos de entrada, dicas e mensagens de erro */
 .field { display:grid; gap:6px; margin:0 0 18px; }
@@ -297,7 +298,7 @@ dialog h2 { margin:0; font-size:1.35rem; }
 .field input::placeholder { color:var(--muted); opacity:1; }
 .field-error { margin:0; color:var(--danger); font-weight:700; }
 .field-error:empty { display:none; }
-.field-error:not(:empty)::before, #review-error:not(:empty)::before { content:"⚠ "; }
+.field-error:not(:empty)::before, #review-error:not(:empty)::before { content:"⚠ " / "Erro: "; }
 [aria-invalid=true] { border-color:var(--danger) !important; }
 fieldset[aria-invalid=true] .choice, fieldset[aria-invalid=true] .time-choice { border:2px solid var(--danger); }
 fieldset .field-error { margin-top:12px; }
