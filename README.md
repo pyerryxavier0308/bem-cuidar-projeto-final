@@ -4,6 +4,8 @@
 **Disciplina:** SCC0580 — Acessibilidade em Sistemas Computacionais  
 **Semestre:** 2026/2  
 
+**Acesse a aplicação:** [pyerryxavier0308.github.io/bem-cuidar-projeto-final](https://pyerryxavier0308.github.io/bem-cuidar-projeto-final/)
+
 **Integrantes:**
 
 - Pyerry Klyzlow Xavier
