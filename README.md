@@ -73,6 +73,12 @@ npm install
 npx playwright test
 ```
 
+Para testar o site publicado em vez da cópia local:
+
+```bash
+BASE_URL=https://pyerryxavier0308.github.io/bem-cuidar-projeto-final/ npx playwright test
+```
+
 Em `tests/audit/` ficam duas auditorias complementares:
 
 - `contrast-audit.mjs`: mede todos os pares de cor de texto e de elementos não textuais (ícones, bordas, foco) nos modos padrão e alto contraste, analisa a fotografia e gera prints com simulação de daltonismo e visão borrada.

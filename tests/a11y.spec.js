@@ -40,7 +40,7 @@ async function fillPhoneIfPresent(page) {
 }
 
 async function open(page, screen = 'home', { contrast = false, fontSteps = 0 } = {}) {
-  await page.goto('/index.html');
+  await page.goto('index.html');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   if (contrast || fontSteps) {
@@ -233,7 +233,7 @@ test('R08 botão de alto contraste altera as cores e informa o estado (aria-pres
 // R09 — VLibras
 test('R09 VLibras carregado, com botão nomeado e operável pelo teclado', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/index.html');
+  await page.goto('index.html');
   const button = page.locator('#vlibras-access-wrapper').getByRole('button', { name: /VLibras/ });
   await expect(button).toBeVisible({ timeout: 20_000 });
   await button.focus();
