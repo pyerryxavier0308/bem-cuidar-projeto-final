@@ -304,33 +304,100 @@ fieldset[aria-invalid=true] .choice, fieldset[aria-invalid=true] .time-choice { 
 fieldset .field-error { margin-top:12px; }
 .high-contrast .field input { background:#000; color:#fff; border-color:#fff; }
 
-/* Tablet e desktop: o conteúdo ocupa a largura disponível em vez de uma coluna de celular */
+/* Celular: o ícone da marca só aparece no desktop */
+.site-brand .brand-mark { display:none; }
+
+/* ===== Tablet e desktop (a partir de 720 px). O layout de celular acima não muda. =====
+   O app vira uma superfície branca sobre fundo suave; telas de lista (início e consultas)
+   usam a largura toda e telas de formulário usam uma coluna central de leitura. */
 @media (min-width: 720px) {
-  .app-shell { max-width:960px; padding-inline:24px; }
-  .site-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px; padding-inline:0; }
-  .access-panel { margin-top:0; flex:0 1 360px; }
-  .home-hero { border-radius:0 0 26px 26px; padding:28px 32px; }
-  .home-hero h1 { font-size:2rem; }
-  .content { padding:24px 0; }
-  .content > .section-label { grid-column:1 / -1; }
+  body { background:#e9efec; }
+  .app-shell { width:calc(100% - 48px); max-width:1080px; margin:24px auto; min-height:calc(100dvh - 48px); padding:0 40px; background:var(--surface); border-radius:24px; box-shadow:0 1px 2px rgba(23,33,43,.06), 0 12px 32px rgba(23,33,43,.08); }
+
+  /* Cabeçalho: marca à esquerda, Acessibilidade como menu suspenso à direita */
+  .site-header { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 0; position:relative; z-index:5; }
+  .site-brand { align-items:center; gap:4px 12px; }
+  .site-brand .brand-mark { display:grid; place-items:center; width:44px; height:44px; border-radius:14px; background:var(--green-dark); color:#fff; }
+  .site-brand strong { font-size:1.375rem; }
+  .site-brand span:last-child { font-size:.9375rem; }
+  .access-panel { margin-top:0; flex:0 0 auto; position:relative; border-radius:12px; }
+  .access-panel summary { padding:10px 16px; }
+  .access-panel[open] summary { background:var(--green-soft); border-radius:11px; }
+  .access-body { position:absolute; right:0; top:calc(100% + 8px); width:min(560px, calc(100vw - 96px)); background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 14px 4px; box-shadow:0 16px 40px rgba(23,33,43,.18); }
+  .access-controls { grid-template-columns:repeat(4, minmax(0,1fr)); padding:0 0 8px; }
+  #font-level { padding:0 2px 10px; }
+
+  /* Larguras: coluna de leitura nas telas de formulário */
+  #app { padding-bottom:32px; }
+  #app:is([data-screen="schedule-intro"],[data-screen^="step"],[data-screen="confirmed"],[data-screen="help"],[data-screen="exams"]) > * { max-width:800px; margin-inline:auto; }
+  .topbar { padding:20px 0 16px; gap:16px; }
+  .topbar h1 { font-size:1.75rem; }
+  .flow-head { padding:16px 0 18px; }
+  .step-label { font-size:1.0625rem; }
+  .progress li { height:9px; }
+  .content { padding:28px 0 8px; }
+
+  /* Início: faixa de boas-vindas e cartões 2 × 2 */
+  .home-hero { margin-top:24px; border-radius:20px; padding:36px 40px; }
+  .home-hero h1 { font-size:2.25rem; }
+  .hello { font-size:1rem; }
   .home-hero + .content { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-content:start; }
-  .home-hero + .content .menu-card { margin:0; min-height:96px; }
-  .topbar, .flow-head { padding-inline:0; }
+  .content > .section-label { grid-column:1 / -1; margin:0; font-size:1.0625rem; }
+  .home-hero + .content .menu-card { margin:0; min-height:112px; padding:20px 22px; gap:18px; border-radius:16px; transition:border-color .15s, box-shadow .15s; }
+  .home-hero + .content .menu-card:hover { border-color:var(--green); box-shadow:0 6px 18px rgba(0,92,72,.12); }
+  .menu-icon { width:56px; height:56px; border-radius:16px; }
+  .menu-icon svg { width:30px; height:30px; }
+  .menu-title { font-size:1.25rem; }
+
+  /* Introdução: foto à esquerda, texto e botão à direita */
+  #app[data-screen="schedule-intro"] .center-screen { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); grid-template-rows:1fr auto auto 1fr; column-gap:36px; row-gap:16px; align-items:center; text-align:left; padding:32px 0; }
+  #app[data-screen="schedule-intro"] .intro-photo { grid-row:1 / -1; max-width:none; }
+  #app[data-screen="schedule-intro"] .intro-photo img { max-height:none; border-radius:16px; }
+  #app[data-screen="schedule-intro"] .center-screen > p { grid-row:2; font-size:1.25rem; color:var(--text); }
+  #app[data-screen="schedule-intro"] .center-screen > .primary-btn { grid-row:3; margin:0; max-width:320px; }
+  .center-screen { padding:40px 0; }
+  .center-screen .primary-btn { max-width:360px; }
+
+  /* Etapas: opções em 2 colunas, resumo lado a lado, ação logo após as escolhas */
   .option-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .slot-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:24px; align-items:start; }
-  .bottom-action, .content .stack { max-width:420px; }
-  .center-screen { padding:32px 0; }
-  .intro-photo { max-width:520px; }
-  .intro-photo img { max-height:none; }
-  .center-screen .primary-btn { max-width:420px; }
-  .review-card, .field, #review-error { max-width:640px; }
+  .choice { min-height:64px; }
+  .slot-layout > div:first-child { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-bottom:24px; }
+  .slot-layout .summary-soft, .slot-layout .doctor-card { margin:0; }
+  .time-row { gap:12px; }
+  .time-choice { min-width:132px; min-height:56px; padding:10px 14px; font-size:1.125rem; }
+  .bottom-action { margin-top:28px; max-width:360px; }
+
+  /* Revisão e confirmação: dados em 2 colunas, botões lado a lado */
+  .review-card { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 28px; padding:20px 22px; }
+  .review-card .review-row, .review-card .review-row:last-child { border:0; margin:0; padding:0; }
+  .review-card .review-row:nth-child(5) { grid-column:1 / -1; }
+  .field input { max-width:480px; }
+  .content .stack { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:640px; }
+  .success-box { padding:24px; }
+
+  /* Minhas consultas: cartões em 2 colunas */
   .content:has(.appointment-card) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-content:start; }
-  .content:has(.appointment-card) > :not(.appointment-card) { grid-column:1 / -1; }
-  .content:has(.appointment-card) > .secondary-btn { max-width:420px; }
-  .appointment-card { margin:0; }
-  .site-footer { padding-inline:0; }
-  .site-footer nav { max-width:560px; }
+  .content:has(.appointment-card) > :not(.appointment-card) { grid-column:1 / -1; margin-bottom:0; }
+  .content:has(.appointment-card) > .secondary-btn { max-width:360px; }
+  .appointment-card { margin:0; padding:20px 22px; border-radius:16px; }
+
+  /* Rodapé: no tablet, menu em cima e créditos embaixo; no desktop, lado a lado */
+  .site-footer { padding:20px 0 24px; }
+  .site-footer nav { grid-template-columns:repeat(3, auto); justify-content:start; }
+  .site-footer nav button { min-width:132px; padding-inline:16px; }
+
+  /* Alto contraste no desktop */
+  .high-contrast body { background:#000; }
+  .high-contrast .app-shell { box-shadow:none; outline:2px solid #fff; }
+  .high-contrast .access-body { background:#000; border-color:#fff; box-shadow:none; }
+  .high-contrast .site-brand .brand-mark { background:#ffec00; color:#000; }
+  .high-contrast .home-hero { border:2px solid #fff; }
+  .high-contrast .access-panel[open] summary { background:#181818; }
 }
-@media (min-width: 1200px) { .app-shell { max-width:1100px; } }
+@media (min-width: 1024px) {
+  .site-footer { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px 32px; }
+  .site-footer nav { grid-row:1 / span 2; }
+  .site-footer p { margin:0; }
+}
 @media (max-width: 360px) { .content,.site-header,.site-footer,.topbar,.flow-head,.center-screen { padding-inline:14px; } .menu-card { padding-inline:10px; gap:10px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }

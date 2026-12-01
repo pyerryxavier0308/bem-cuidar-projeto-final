@@ -191,6 +191,7 @@ function renderHelp() {
 function render() {
   const screens={home:renderHome,'schedule-intro':renderIntro,step1:renderStep1,step2:renderStep2,step3:renderStep3,confirmed:renderConfirmed,appointments:renderAppointments,exams:renderExams,help:renderHelp};
   app.innerHTML=screens[state.screen]();
+  app.dataset.screen=state.screen; // usado pelo CSS do desktop (coluna estreita ou larga)
   const title=app.querySelector('h1')?.textContent || 'Bem Cuidar'; document.title=`${title} — Bem Cuidar`;
   document.querySelectorAll('footer [data-nav]').forEach(b=>{if(b.dataset.nav===state.screen)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
@@ -216,5 +217,18 @@ app.addEventListener('submit',e=>{
   if(form.id==='specialty-form' && requireChoice(form,'specialty-group','specialty','Escolha uma especialidade para continuar.'))go('step2');
   if(form.id==='slot-form' && requireChoice(form,'slot-group','slot','Escolha um horário para continuar.'))go('step3');
   if(form.id==='review-form')confirmAppointment(form);
+});
+// Painel de Acessibilidade: Esc fecha e devolve o foco ao botão. No desktop ele abre como menu
+// suspenso, então também fecha ao clicar fora ou quando o foco sai dele (nunca cobre o elemento focado).
+const accessPanel=document.querySelector('.access-panel');
+const isDesktop=window.matchMedia('(min-width: 720px)');
+accessPanel.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && accessPanel.open){accessPanel.open=false;accessPanel.querySelector('summary').focus();}
+});
+accessPanel.addEventListener('focusout',e=>{
+  if(isDesktop.matches && accessPanel.open && e.relatedTarget && !accessPanel.contains(e.relatedTarget)) accessPanel.open=false;
+});
+document.addEventListener('click',e=>{
+  if(isDesktop.matches && accessPanel.open && !accessPanel.contains(e.target)) accessPanel.open=false;
 });
 applySettings(); render();

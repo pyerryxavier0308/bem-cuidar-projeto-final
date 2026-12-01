@@ -217,6 +217,25 @@ test('R07 botões A+ e A− alteram o tamanho real do texto', async ({ page }) =
 });
 
 // R08 — mudança de contraste
+test('Desktop: painel de Acessibilidade fecha com Esc, clique fora e quando o foco sai (não cobre o foco)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  const panel = page.locator('.access-panel');
+  await page.locator('.access-panel summary').click();
+  await expect(panel).toHaveAttribute('open', '');
+  await page.keyboard.press('Escape');
+  await expect(panel).not.toHaveAttribute('open', '');
+  await expect(page.locator('.access-panel summary')).toBeFocused();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Tab'); // A−, A+, Alto contraste, Restaurar, sai do painel
+  await expect(panel).not.toHaveAttribute('open', '');
+  await page.locator('.access-panel summary').click();
+  await page.locator('#font-up').click();
+  await expect(panel).toHaveAttribute('open', ''); // usar o painel não o fecha
+  await page.locator('.home-hero').click({ position: { x: 24, y: 24 } }); // canto não coberto pelo menu
+  await expect(panel).not.toHaveAttribute('open', '');
+});
+
 test('R08 botão de alto contraste altera as cores e informa o estado (aria-pressed)', async ({ page }) => {
   await open(page);
   const bg = () => page.locator('body').evaluate((e) => getComputedStyle(e).backgroundColor);
