@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bem Cuidar</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <a class="skip-link" href="#app">Ir para o conteúdo</a>
+    <header class="site-header">
+      <div class="site-brand"><strong>Bem Cuidar</strong><span>Saúde perto de você</span></div>
+      <details class="access-panel">
+        <summary>Acessibilidade</summary>
+        <div class="access-controls" role="group" aria-label="Configurações de acessibilidade">
+          <button id="font-down" type="button" aria-label="A− Diminuir fonte">A−</button>
+          <button id="font-up" type="button" aria-label="A+ Aumentar fonte">A+</button>
+          <button id="contrast" type="button" aria-pressed="false">Alto contraste</button>
+          <button id="reset" type="button">Restaurar</button>
+        </div>
+        <p id="font-level">Tamanho da fonte: 100%</p>
+      </details>
+    </header>
+    <main id="app" tabindex="-1"></main>
+    <footer class="site-footer">
+      <nav aria-label="Navegação principal">
+        <button id="nav-home" type="button" data-nav="home">Início</button>
+        <button id="nav-appointments" type="button" data-nav="appointments">Consultas</button>
+        <button id="nav-help" type="button" data-nav="help">Ajuda</button>
+      </nav>
+      <p>Protótipo acadêmico — dados fictícios.</p>
+      <p>Foto de atendimento: <a href="https://commons.wikimedia.org/wiki/File:Front_desk_at_doctors_office.jpg">Bill Branson / National Cancer Institute (domínio público)</a>. Ícones do protótipo original.</p>
+    </footer>
+    <div id="status" class="sr-only" role="status" aria-atomic="true"></div>
+  </div>
+  <dialog id="cancel-dialog" aria-labelledby="cancel-title" aria-describedby="cancel-description">
+    <h2 id="cancel-title">Cancelar consulta?</h2>
+    <p id="cancel-description"></p>
+    <div class="stack">
+      <button id="keep-appointment" class="secondary-btn" type="button" autofocus>Manter consulta</button>
+      <button id="confirm-cancel" class="danger-btn" type="button">Sim, cancelar consulta</button>
+    </div>
+  </dialog>
+  <!-- Integração oficial VLibras Widget 7: https://vlibras.gov.br/doc/widget/installation/webpageintegration.html -->
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js" defer></script>
+</body>
+</html>
