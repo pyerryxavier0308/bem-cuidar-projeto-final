@@ -76,26 +76,71 @@ function renderHome() {
   </div>`;
 }
 function renderIntro() {
-  return `${heading('Agendar consulta')}<div class="center-screen"><figure class="intro-photo"><img src="https://upload.wikimedia.org/wikipedia/commons/7/76/Front_desk_at_doctors_office.jpg" alt="Uma mulher idosa conversa com uma profissional na recepção de um consultório" width="360" height="240"><figcaption>Atendimento em um consultório — imagem ilustrativa.</figcaption></figure><p>Vamos encontrar um bom horário para você. O agendamento tem três etapas.</p><button class="primary-btn" type="button" data-start>Começar agendamento</button></div>`;
+  return `${heading('Agendar consulta')}<div class="center-screen"><figure class="intro-photo"><img src="assets/recepcao-consultorio.jpg" alt="Uma senhora de cabelos grisalhos, sorrindo, mostra um formulário à recepcionista de um consultório médico" width="960" height="640"><figcaption>Atendimento na recepção de um consultório — imagem ilustrativa.</figcaption></figure><p>Vamos encontrar um bom horário para você. O agendamento tem três etapas.</p><button class="primary-btn" type="button" data-start>Começar agendamento</button></div>`;
+}
+// Grupo de opções (rádio) com mensagem de erro própria, ligada por aria-describedby.
+// role="radiogroup" + aria-required informam ao leitor de tela que a escolha é obrigatória.
+function radioGroup(id, legend, inner) {
+  return `<fieldset id="${id}" role="radiogroup" aria-required="true" aria-describedby="${id}-error"><legend>${legend}</legend>${inner}<p id="${id}-error" class="field-error"></p></fieldset>`;
 }
 function renderStep1() {
-  return `${flowHead(1,'Escolha a especialidade','schedule-intro')}<form id="specialty-form" class="content"><fieldset><legend>Qual especialidade você precisa?</legend><div class="option-list">${Object.keys(doctors).map((c,i)=>`<label class="choice"><input type="radio" name="specialty" value="${escape(c)}" id="specialty-${i}" ${state.specialty===c?'checked':''} required><span>${c}</span></label>`).join('')}</div></fieldset><div class="bottom-action"><button class="primary-btn" type="submit">Continuar</button></div></form>`;
+  const options=`<div class="option-list">${Object.keys(doctors).map((c,i)=>`<label class="choice"><input type="radio" name="specialty" value="${escape(c)}" id="specialty-${i}" ${state.specialty===c?'checked':''}><span>${c}</span></label>`).join('')}</div>`;
+  return `${flowHead(1,'Escolha a especialidade','schedule-intro')}<form id="specialty-form" class="content" novalidate>${radioGroup('specialty-group','Qual especialidade você precisa?',options)}<div class="bottom-action"><button class="primary-btn" type="submit">Continuar</button></div></form>`;
 }
 function renderStep2() {
-  return `${flowHead(2,'Escolha data e horário','step1')}<form id="slot-form" class="content"><div class="summary-soft"><span class="small">Especialidade escolhida</span><br><strong>${escape(state.specialty)}</strong></div><div class="doctor-card"><strong>${escape(doctors[state.specialty])}</strong><div class="sub">Especialidade: ${escape(state.specialty)}</div></div><fieldset><legend>Escolha um horário disponível</legend>${slots.map(({date,times})=>`<div class="date-title">${formatDate(date)}</div><div class="time-row">${times.map(t=>{const value=date+'|'+t;return `<label class="time-choice"><input type="radio" name="slot" value="${value}" ${state.selectedSlot===value?'checked':''} required><span>${t}<span class="sr-only"> — ${formatDate(date)}</span></span></label>`;}).join('')}</div>`).join('')}</fieldset><div class="bottom-action"><button class="primary-btn" type="submit">Continuar</button></div></form>`;
+  const times=slots.map(({date,times})=>`<div class="date-title">${formatDate(date)}</div><div class="time-row">${times.map(t=>{const value=date+'|'+t;return `<label class="time-choice"><input type="radio" name="slot" value="${value}" ${state.selectedSlot===value?'checked':''}><span>${t}<span class="sr-only"> — ${formatDate(date)}</span></span></label>`;}).join('')}</div>`).join('');
+  return `${flowHead(2,'Escolha data e horário','step1')}<form id="slot-form" class="content" novalidate><div class="slot-layout"><div><div class="summary-soft"><span class="small">Especialidade escolhida</span><br><strong>${escape(state.specialty)}</strong></div><div class="doctor-card"><strong>${escape(doctors[state.specialty])}</strong><div class="sub">Especialidade: ${escape(state.specialty)}</div></div></div>${radioGroup('slot-group','Escolha um horário disponível',times)}</div><div class="bottom-action"><button class="primary-btn" type="submit">Continuar</button></div></form>`;
 }
 function selectedAppointment() {
   const [date,time]=state.selectedSlot.split('|');
   return {specialty:state.specialty,doctor:doctors[state.specialty],date,time};
 }
 function reviewCard(a) {
-  return `<dl class="review-card">${[['Especialidade',a.specialty],['Médico',a.doctor],['Data',formatDate(a.date)],['Horário',a.time]].map(([label,value])=>`<div class="review-row"><dt class="label">${label}</dt><dd><strong>${escape(value)}</strong></dd></div>`).join('')}</dl>`;
+  const rows=[['Especialidade',a.specialty],['Médico',a.doctor],['Data',formatDate(a.date)],['Horário',a.time]];
+  if(a.phone) rows.push(['Lembrete por SMS',a.phone]);
+  return `<dl class="review-card">${rows.map(([label,value])=>`<div class="review-row"><dt class="label">${label}</dt><dd><strong>${escape(value)}</strong></dd></div>`).join('')}</dl>`;
+}
+// Máscara de celular brasileiro: (16) 99123-4567
+const phoneDigits=(v)=>v.replace(/\D/g,'').slice(0,11);
+function maskPhone(value) {
+  const d=phoneDigits(value);
+  if(d.length===0) return '';
+  if(d.length<=2) return `(${d}`;
+  if(d.length<=7) return `(${d.slice(0,2)}) ${d.slice(2)}`;
+  return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
 }
 function renderStep3() {
-  return `${flowHead(3,'Revise os dados','step2')}<div class="content"><h2 class="review-title">Confira sua consulta</h2>${reviewCard(selectedAppointment())}<div id="review-error" role="alert"></div><div class="stack"><button class="primary-btn" type="button" data-confirm>Confirmar consulta</button><button class="secondary-btn" type="button" data-nav="step1">Voltar e alterar</button></div></div>`;
+  return `${flowHead(3,'Revise os dados','step2')}<form id="review-form" class="content" novalidate><h2 class="review-title">Confira sua consulta</h2>${reviewCard(selectedAppointment())}
+    <div class="field"><label for="phone">Celular para lembrete por SMS <span class="optional">(opcional)</span></label>
+    <p id="phone-hint" class="field-hint">Enviaremos um lembrete um dia antes da consulta. Digite o DDD e o número.</p>
+    <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(16) 99123-4567" maxlength="15" value="${escape(state.phone||'')}" aria-describedby="phone-hint phone-error">
+    <p id="phone-error" class="field-error"></p></div>
+    <div id="review-error" role="alert"></div><div class="stack"><button class="primary-btn" type="submit">Confirmar consulta</button><button class="secondary-btn" type="button" data-nav="step1">Voltar e alterar</button></div></form>`;
 }
-function confirmAppointment() {
-  const a=selectedAppointment();
+// Mostra ou limpa o erro de um campo/grupo e mantém aria-invalid coerente.
+function setFieldError(field, message) {
+  const error=document.getElementById(`${field.id}-error`);
+  if(message) field.setAttribute('aria-invalid','true'); else field.removeAttribute('aria-invalid');
+  if(error) error.textContent=message;
+}
+function requireChoice(form, groupId, name, message) {
+  const group=form.querySelector(`#${groupId}`);
+  if(form.querySelector(`input[name="${name}"]:checked`)) { setFieldError(group,''); return true; }
+  setFieldError(group,message);
+  form.querySelector(`input[name="${name}"]`).focus();
+  announce(message);
+  return false;
+}
+function confirmAppointment(form) {
+  const phoneInput=form.querySelector('#phone');
+  const digits=phoneDigits(phoneInput.value);
+  if(digits.length>0 && digits.length!==11) {
+    const message='Número de telefone incompleto. Digite o DDD e os 9 dígitos do celular, por exemplo (16) 99123-4567, ou deixe o campo em branco.';
+    setFieldError(phoneInput,message); phoneInput.focus(); announce(message); return;
+  }
+  setFieldError(phoneInput,'');
+  state.phone=digits.length?maskPhone(digits):'';
+  const a={...selectedAppointment(),phone:state.phone};
   if(state.appointments.some(b=>b.specialty===a.specialty && b.date===a.date && b.time===a.time)) {
     document.getElementById('review-error').textContent='Você já tem essa consulta agendada. Escolha outro horário ou veja suas consultas.'; return;
   }
@@ -137,17 +182,24 @@ function render() {
 document.addEventListener('click',e=>{
   const btn=e.target.closest('button'); if(!btn)return;
   if(btn.dataset.nav)go(btn.dataset.nav);
-  else if(btn.hasAttribute('data-start')){state.specialty='';state.selectedSlot='';go('step1');}
-  else if(btn.hasAttribute('data-confirm'))confirmAppointment();
+  else if(btn.hasAttribute('data-start')){state.specialty='';state.selectedSlot='';state.phone='';go('step1');}
   else if(btn.hasAttribute('data-cancel'))askCancel(Number(btn.dataset.cancel),btn);
 });
 app.addEventListener('change',e=>{
-  if(e.target.name==='specialty'){if(state.specialty!==e.target.value)state.selectedSlot='';state.specialty=e.target.value;}
-  if(e.target.name==='slot')state.selectedSlot=e.target.value;
+  if(e.target.name==='specialty'){if(state.specialty!==e.target.value)state.selectedSlot='';state.specialty=e.target.value;setFieldError(document.getElementById('specialty-group'),'');}
+  if(e.target.name==='slot'){state.selectedSlot=e.target.value;setFieldError(document.getElementById('slot-group'),'');}
+});
+app.addEventListener('input',e=>{
+  if(e.target.id!=='phone')return;
+  e.target.value=maskPhone(e.target.value);
+  state.phone=e.target.value;
+  if(e.target.getAttribute('aria-invalid')==='true' && [0,11].includes(phoneDigits(e.target.value).length)) setFieldError(e.target,'');
 });
 app.addEventListener('submit',e=>{
   e.preventDefault();
-  if(e.target.id==='specialty-form')go('step2');
-  if(e.target.id==='slot-form')go('step3');
+  const form=e.target;
+  if(form.id==='specialty-form' && requireChoice(form,'specialty-group','specialty','Escolha uma especialidade para continuar.'))go('step2');
+  if(form.id==='slot-form' && requireChoice(form,'slot-group','slot','Escolha um horário para continuar.'))go('step3');
+  if(form.id==='review-form')confirmAppointment(form);
 });
 applySettings(); render();

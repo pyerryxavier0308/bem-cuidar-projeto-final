@@ -286,6 +286,50 @@ dialog h2 { margin:0; font-size:1.35rem; }
 .high-contrast :focus-visible, .high-contrast .choice:focus-within, .high-contrast .time-choice:focus-within { outline-color:#ffec00; box-shadow:0 0 0 2px #000; }
 .high-contrast .progress li.on { background:#ffec00; }
 .high-contrast .progress li.current { outline-color:#ffec00; }
-@media (min-width: 600px) { .app-shell { max-width:480px; } }
+.subheading { color:var(--muted); }
+
+/* Campos de entrada, dicas e mensagens de erro */
+.field { display:grid; gap:6px; margin:0 0 18px; }
+.field label { font-weight:700; }
+.field .optional { font-weight:400; color:var(--muted); }
+.field-hint { margin:0; font-size:.9375rem; color:var(--muted); }
+.field input { width:100%; min-height:52px; padding:10px 14px; border:2px solid var(--line); border-radius:10px; background:var(--surface); color:var(--text); font-size:1.125rem; letter-spacing:.02em; }
+.field input::placeholder { color:var(--muted); opacity:1; }
+.field-error { margin:0; color:var(--danger); font-weight:700; }
+.field-error:empty { display:none; }
+.field-error:not(:empty)::before, #review-error:not(:empty)::before { content:"⚠ "; }
+[aria-invalid=true] { border-color:var(--danger) !important; }
+fieldset[aria-invalid=true] .choice, fieldset[aria-invalid=true] .time-choice { border:2px solid var(--danger); }
+fieldset .field-error { margin-top:12px; }
+.high-contrast .field input { background:#000; color:#fff; border-color:#fff; }
+
+/* Tablet e desktop: o conteúdo ocupa a largura disponível em vez de uma coluna de celular */
+@media (min-width: 720px) {
+  .app-shell { max-width:960px; padding-inline:24px; }
+  .site-header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px; padding-inline:0; }
+  .access-panel { margin-top:0; flex:0 1 360px; }
+  .home-hero { border-radius:0 0 26px 26px; padding:28px 32px; }
+  .home-hero h1 { font-size:2rem; }
+  .content { padding:24px 0; }
+  .content > .section-label { grid-column:1 / -1; }
+  .home-hero + .content { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-content:start; }
+  .home-hero + .content .menu-card { margin:0; min-height:96px; }
+  .topbar, .flow-head { padding-inline:0; }
+  .option-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .slot-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:24px; align-items:start; }
+  .bottom-action, .content .stack { max-width:420px; }
+  .center-screen { padding:32px 0; }
+  .intro-photo { max-width:520px; }
+  .intro-photo img { max-height:none; }
+  .center-screen .primary-btn { max-width:420px; }
+  .review-card, .field, #review-error { max-width:640px; }
+  .content:has(.appointment-card) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-content:start; }
+  .content:has(.appointment-card) > :not(.appointment-card) { grid-column:1 / -1; }
+  .content:has(.appointment-card) > .secondary-btn { max-width:420px; }
+  .appointment-card { margin:0; }
+  .site-footer { padding-inline:0; }
+  .site-footer nav { max-width:560px; }
+}
+@media (min-width: 1200px) { .app-shell { max-width:1100px; } }
 @media (max-width: 360px) { .content,.site-header,.site-footer,.topbar,.flow-head,.center-screen { padding-inline:14px; } .menu-card { padding-inline:10px; gap:10px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }

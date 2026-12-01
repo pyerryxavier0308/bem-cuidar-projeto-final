@@ -18,6 +18,7 @@ Esta versão final amplia a implementação anterior do protótipo, preservando 
 ## Funcionalidades
 
 - Agendamento de consultas em três etapas: especialidade, data e horário, e revisão dos dados.
+- Campo opcional de celular para lembrete por SMS, com placeholder e máscara `(16) 99123-4567`.
 - Visualização e cancelamento de consultas, com confirmação antes do cancelamento.
 - Prevenção de agendamentos duplicados e mensagens de confirmação.
 - Seção de exames com estado informativo e seção de ajuda com orientações de uso.
@@ -29,10 +30,11 @@ Esta versão final amplia a implementação anterior do protótipo, preservando 
 - Modo de alto contraste e restauração das configurações originais.
 - Integração com o VLibras.
 - Navegação por teclado com Tab, Shift + Tab, Enter, Espaço e setas, conforme o tipo de controle.
+- Mensagens de erro próprias em cada campo, ligadas por `aria-invalid` e `aria-describedby`, com foco levado ao campo com problema.
 - Indicadores visuais de foco e gerenciamento de foco entre telas.
-- HTML semântico e atributos WAI-ARIA, incluindo `aria-pressed`, `aria-current` e regiões de mensagens de status.
+- HTML semântico e atributos WAI-ARIA, incluindo `role="radiogroup"` com `aria-required`, `aria-invalid`, `aria-describedby`, `aria-pressed`, `aria-current` e regiões de mensagens de status.
 - Textos alternativos em imagens e identificação da origem da fotografia utilizada.
-- Layout responsivo, botões amplos, linguagem simples e navegação consistente.
+- Layout responsivo: uma coluna no celular e grade de duas colunas em tablet e desktop, com botões amplos, linguagem simples e navegação consistente.
 
 A implementação foi orientada pelas diretrizes da WCAG 2.2, pela ABNT NBR 17225:2025 e pelos materiais da disciplina.
 
@@ -48,7 +50,7 @@ Abra o arquivo `index.html` em um navegador ou utilize a extensão Live Server d
 python -m http.server 8000
 ```
 
-Acesse `http://localhost:8000` no navegador. O VLibras e a fotografia externa dependem de conexão com a internet.
+Acesse `http://localhost:8000` no navegador. O VLibras depende de conexão com a internet.
 
 ## Estrutura dos arquivos
 
@@ -57,11 +59,21 @@ Acesse `http://localhost:8000` no navegador. O VLibras e a fotografia externa de
 | `index.html` | Estrutura da aplicação |
 | `styles.css` | Estilos, responsividade e alto contraste |
 | `app.js` | Funcionalidades, navegação e estados |
+| `assets/` | Fotografia usada no fluxo de agendamento |
+| `tests/` | Testes automatizados de acessibilidade (axe-core + Playwright) |
 | `README.md` | Apresentação e instruções do projeto |
 
 ## Testes e limitações
 
-Foram realizados testes manuais de agendamento, cancelamento, navegação por teclado, ampliação de fonte, alto contraste e carregamento do VLibras e da fotografia. A responsividade foi verificada preliminarmente em diferentes larguras de tela, assim como o uso do Narrador do Windows.
+A pasta `tests/` contém 48 testes automatizados organizados pelos itens do checklist da disciplina: axe-core (WCAG 2.2 A/AA) em todas as telas, nos modos padrão, alto contraste e fonte 200%, caminho feliz só com teclado, responsividade de 320 a 1440 px, VLibras, máscara e mensagens de erro. Para executar (requer Node.js e Google Chrome):
+
+```bash
+cd tests
+npm install
+npx playwright test
+```
+
+Também foram realizados testes manuais de agendamento, cancelamento, navegação por teclado, ampliação de fonte, alto contraste e carregamento do VLibras e da fotografia. A responsividade foi verificada preliminarmente em diferentes larguras de tela, assim como o uso do Narrador do Windows.
 
 Esses testes não constituem uma auditoria integral de conformidade com as normas de acessibilidade. A avaliação com o público-alvo é uma etapa posterior do projeto.
 
